@@ -1,0 +1,574 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public EMA buyer/seller/super-admin profile with role, Fayda verification status, optional Telebirr seller payout number, and opt-in location visibility.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "firstName": { "type": "string", "maxLength": 60 },
+        "fatherName": { "type": "string", "maxLength": 60 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "region": { "type": "string", "maxLength": 60 },
+        "city": { "type": "string", "maxLength": 60 },
+        "approxLat": { "type": "number" },
+        "approxLng": { "type": "number" },
+        "locationConsent": { "type": "boolean" },
+        "shareBuyerLocation": { "type": "boolean" },
+        "bio": { "type": "string", "maxLength": 300 },
+        "showPhone": { "type": "boolean" },
+        "telebirrPhone": { "type": "string", "maxLength": 25 },
+        "phoneVerified": { "type": "boolean" },
+        "role": { "type": "string", "enum": ["BUYER", "SELLER", "SUPER_ADMIN", "user", "admin"] },
+        "isSuspended": { "type": "boolean" },
+        "faydaStatus": { "type": "string", "enum": ["not_verified", "pending", "verified", "failed"] },
+        "faydaTransactionRef": { "type": "string", "maxLength": 128 },
+        "faydaVerifiedAt": { "type": "string", "maxLength": 64 },
+        "faydaFailureReason": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "displayName", "photoURL", "region", "city", "approxLat", "approxLng",
+        "locationConsent", "bio", "showPhone", "role", "isSuspended",
+        "faydaStatus", "faydaTransactionRef", "faydaVerifiedAt", "faydaFailureReason",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Strictly isolated user PII (email and personal phone) accessible only to owner or Super Admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 25 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "phone", "updatedAt"]
+    },
+    "SellerRecord": {
+      "title": "SellerRecord",
+      "description": "Seller store metadata including Telebirr payout phone number, verification status, and sales summary.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "telebirrPhone": { "type": "string", "maxLength": 25 },
+        "region": { "type": "string", "maxLength": 60 },
+        "city": { "type": "string", "maxLength": 60 },
+        "faydaStatus": { "type": "string", "enum": ["not_verified", "pending", "verified", "failed"] },
+        "totalSalesETB": { "type": "number" },
+        "completedOrders": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "telebirrPhone", "region", "city", "faydaStatus", "totalSalesETB", "completedOrders", "createdAt", "updatedAt"]
+    },
+    "BuyerRecord": {
+      "title": "BuyerRecord",
+      "description": "Registered buyer profile linking first name, father's name, and opt-in buyer location discovery.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "firstName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "fatherName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "city": { "type": "string", "maxLength": 60 },
+        "region": { "type": "string", "maxLength": 60 },
+        "approxLat": { "type": "number" },
+        "approxLng": { "type": "number" },
+        "shareLocation": { "type": "boolean" },
+        "phoneVerified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "firstName", "fatherName", "displayName", "city", "region", "approxLat", "approxLng", "shareLocation", "phoneVerified", "createdAt", "updatedAt"]
+    },
+    "PhoneRegistryEntry": {
+      "title": "PhoneRegistryEntry",
+      "description": "Privacy-preserving SHA-256 hash registry preventing duplicate buyer phone registrations without exposing phone numbers.",
+      "type": "object",
+      "properties": {
+        "phoneHash": { "type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["phoneHash", "uid", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted Super Admin role assignment registry.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "grantedBy", "createdAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Bilingual English/Amharic marketplace category managed by Super Admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nameEn": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "nameAm": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "icon": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "order": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "nameEn", "nameAm", "icon", "order", "isActive", "createdAt", "updatedAt"]
+    },
+    "Listing": {
+      "title": "Listing",
+      "description": "Product or service listing priced in ETB with strict seller ownership, automatic pre-moderation, and PENDING_REVIEW approval gate.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "price": { "type": "number" },
+        "originalPrice": { "type": "number" },
+        "negotiable": { "type": "boolean" },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "region": { "type": "string", "maxLength": 60 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "subCity": { "type": "string", "maxLength": 80 },
+        "approxLat": { "type": "number" },
+        "approxLng": { "type": "number" },
+        "condition": { "type": "string", "enum": ["new", "used", "refurbished", "service"] },
+        "images": { "type": "array", "description": "Up to 5 validated product images" },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "sellerPhoto": { "type": "string", "maxLength": 500 },
+        "sellerVerified": { "type": "boolean" },
+        "showPhone": { "type": "boolean" },
+        "sellerPhone": { "type": "string", "maxLength": 25 },
+        "sellerTelebirrPhone": { "type": "string", "maxLength": 25 },
+        "status": { "type": "string", "enum": ["PENDING_REVIEW", "pending", "flagged", "FLAGGED", "approved", "rejected", "hidden", "corrections_requested", "sold", "removed"] },
+        "isFeatured": { "type": "boolean" },
+        "isSpecialOffer": { "type": "boolean" },
+        "viewsCount": { "type": "number" },
+        "reportCount": { "type": "number" },
+        "rejectionReason": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "title", "description", "price", "originalPrice", "negotiable",
+        "categoryId", "region", "city", "subCity", "approxLat", "approxLng",
+        "condition", "images", "sellerId", "sellerName", "sellerPhoto", "sellerVerified",
+        "showPhone", "sellerPhone", "status", "isFeatured", "isSpecialOffer",
+        "viewsCount", "reportCount", "rejectionReason", "createdAt", "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Buyer order linking product, buyer, seller, delivery city, ETB total, and fulfillment status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "listingImage": { "type": "string", "maxLength": 300000 },
+        "buyerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "buyerPhone": { "type": "string", "maxLength": 25 },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "sellerTelebirrPhone": { "type": "string", "maxLength": 25 },
+        "quantity": { "type": "number" },
+        "totalETB": { "type": "number" },
+        "deliveryCity": { "type": "string", "maxLength": 80 },
+        "buyerNote": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "processing", "delivered", "cancelled"] },
+        "paymentId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "listingId", "listingTitle", "listingImage", "buyerId", "buyerName", "buyerPhone",
+        "sellerId", "sellerName", "sellerTelebirrPhone", "quantity", "totalETB",
+        "deliveryCity", "buyerNote", "status", "paymentId", "createdAt", "updatedAt"
+      ]
+    },
+    "AdvertisementSlide": {
+      "title": "AdvertisementSlide",
+      "description": "One of the five Super Admin-managed homepage advertisement slides.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slot": { "type": "number" },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "titleAm": { "type": "string", "maxLength": 100 },
+        "subtitleEn": { "type": "string", "maxLength": 180 },
+        "subtitleAm": { "type": "string", "maxLength": 180 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 350000 },
+        "linkUrl": { "type": "string", "maxLength": 300 },
+        "ctaLabelEn": { "type": "string", "maxLength": 40 },
+        "ctaLabelAm": { "type": "string", "maxLength": 40 },
+        "isEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "slot", "titleEn", "titleAm", "subtitleEn", "subtitleAm",
+        "imageUrl", "linkUrl", "ctaLabelEn", "ctaLabelAm", "isEnabled", "createdAt", "updatedAt"
+      ]
+    },
+    "FaydaVerificationSubmission": {
+      "title": "FaydaVerificationSubmission",
+      "description": "Private 7-step seller identity document submission (live selfie, front/back Fayda ID, explicit consent, retention deadline) accessible strictly to owner and Super Admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "transactionRef": { "type": "string", "minLength": 6, "maxLength": 128 },
+        "selfieImage": { "type": "string", "minLength": 1, "maxLength": 450000 },
+        "faydaFrontImage": { "type": "string", "minLength": 1, "maxLength": 450000 },
+        "faydaBackImage": { "type": "string", "minLength": 1, "maxLength": 450000 },
+        "agreementId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "consentAccepted": { "type": "boolean" },
+        "documentHash": { "type": "string", "maxLength": 128 },
+        "retentionExpiresAt": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "reviewNotes": { "type": "string", "maxLength": 400 },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "sellerId", "sellerName", "transactionRef", "selfieImage", "faydaFrontImage",
+        "faydaBackImage", "agreementId", "consentAccepted", "documentHash", "retentionExpiresAt",
+        "status", "reviewNotes", "reviewedBy", "createdAt", "updatedAt"
+      ]
+    },
+    "SellerAgreementRecord": {
+      "title": "SellerAgreementRecord",
+      "description": "Immutable digitally signed EMA Seller Agreement with finger signature image and acceptance timestamp.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "agreementVersion": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "agreementTextHash": { "type": "string", "minLength": 8, "maxLength": 128 },
+        "signatureImage": { "type": "string", "minLength": 1, "maxLength": 250000 },
+        "accepted": { "type": "boolean" },
+        "acceptedIso": { "type": "string", "minLength": 10, "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "sellerId", "sellerName", "agreementVersion", "agreementTextHash",
+        "signatureImage", "accepted", "acceptedIso", "createdAt"
+      ]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "In-app notification for buyers, sellers, and Super Admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recipientId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "category": { "type": "string", "enum": ["verification", "order", "payment", "moderation", "system"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "relatedId": { "type": "string", "maxLength": 128 },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "recipientId", "senderId", "category", "title", "message", "relatedId", "isRead", "createdAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Immutable Super Admin audit log tracking every moderation, verification, payment, user, and settings action.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "action": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "targetCollection": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "adminId", "adminName", "action", "targetCollection", "targetId", "details", "createdAt"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Dynamic no-code Super Admin configuration controlling app name, logo, theme colors, homepage layout, locations, policies, and security rules.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "appName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "appNameAm": { "type": "string", "maxLength": 60 },
+        "logoUrl": { "type": "string", "maxLength": 300000 },
+        "primaryColor": { "type": "string", "maxLength": 20 },
+        "themePreset": { "type": "string", "enum": ["emerald", "forest", "teal", "slate", "gold"] },
+        "showAdSlider": { "type": "boolean" },
+        "showFeaturedSection": { "type": "boolean" },
+        "showCategoriesBar": { "type": "boolean" },
+        "autoModerationEnabled": { "type": "boolean" },
+        "documentRetentionDays": { "type": "number" },
+        "marketplacePolicies": { "type": "string", "maxLength": 2000 },
+        "customLocations": { "type": "array", "description": "Up to 30 additional managed Ethiopian cities" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "appName", "appNameAm", "logoUrl", "primaryColor", "themePreset",
+        "showAdSlider", "showFeaturedSection", "showCategoriesBar",
+        "autoModerationEnabled", "documentRetentionDays", "marketplacePolicies",
+        "customLocations", "updatedAt"
+      ]
+    },
+    "Favorite": {
+      "title": "Favorite",
+      "description": "User saved favorite listing link.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "listingId", "createdAt"]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Direct messaging conversation between a buyer and seller about a listing.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "listingImage": { "type": "string", "maxLength": 300000 },
+        "listingPrice": { "type": "number" },
+        "buyerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "sellerPhone": { "type": "string", "maxLength": 25 },
+        "lastMessage": { "type": "string", "maxLength": 500 },
+        "lastSenderId": { "type": "string", "maxLength": 128 },
+        "unreadByBuyer": { "type": "number" },
+        "unreadBySeller": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "listingId", "listingTitle", "listingImage", "listingPrice",
+        "buyerId", "buyerName", "sellerId", "sellerName", "sellerPhone",
+        "lastMessage", "lastSenderId", "unreadByBuyer", "unreadBySeller",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual text or image message inside a buyer-seller chat thread.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "buyerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "text": { "type": "string", "maxLength": 1000 },
+        "imageUrl": { "type": "string", "maxLength": 300000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "senderId", "senderName", "buyerId", "sellerId", "text", "imageUrl", "createdAt"]
+    },
+    "BlockedUser": {
+      "title": "BlockedUser",
+      "description": "User-initiated block record preventing unwanted chat interactions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "blockerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "blockedUserId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "blockedUserName": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "blockerId", "blockedUserId", "blockedUserName", "createdAt"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Telebirr phone-number & CBE Birr payment submission requiring explicit Seller or Super Admin confirmation (never auto-confirmed client-side).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "listingId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "buyerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "sellerTelebirrPhone": { "type": "string", "maxLength": 25 },
+        "amountETB": { "type": "number" },
+        "provider": { "type": "string", "enum": ["telebirr", "cbe_birr"] },
+        "status": { "type": "string", "enum": ["pending", "awaiting_confirmation", "confirmed", "rejected", "awaiting_provider", "failed", "cancelled"] },
+        "referenceCode": { "type": "string", "minLength": 4, "maxLength": 128 },
+        "buyerReference": { "type": "string", "maxLength": 128 },
+        "providerNotice": { "type": "string", "maxLength": 300 },
+        "confirmedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "listingId", "listingTitle", "buyerId", "buyerName", "sellerId", "sellerName",
+        "amountETB", "provider", "status", "referenceCode", "providerNotice", "createdAt", "updatedAt"
+      ]
+    },
+    "ListingReport": {
+      "title": "ListingReport",
+      "description": "Safety, fraud, or prohibited listing/account report submitted by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetType": { "type": "string", "enum": ["listing", "account"] },
+        "listingId": { "type": "string", "maxLength": 128 },
+        "listingTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "reportedUserId": { "type": "string", "maxLength": 128 },
+        "reporterId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reporterName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "reason": { "type": "string", "enum": ["scam", "prohibited", "counterfeit", "misleading", "harassment", "other"] },
+        "details": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["open", "resolved", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "targetType", "listingId", "listingTitle", "reportedUserId",
+        "reporterId", "reporterName", "reason", "details", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "ModerationResult": {
+      "title": "ModerationResult",
+      "description": "AI image moderation result and Super Admin override audit record for uploaded product photos.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingId": { "type": "string", "maxLength": 128 },
+        "listingTitle": { "type": "string", "maxLength": 120 },
+        "sellerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 300000 },
+        "outcome": { "type": "string", "enum": ["APPROVED", "REJECTED", "FLAGGED"] },
+        "finalOutcome": { "type": "string", "enum": ["APPROVED", "REJECTED", "FLAGGED", "RESTORED"] },
+        "confidence": { "type": "number" },
+        "detectedCategory": { "type": "string", "maxLength": 60 },
+        "reason": { "type": "string", "maxLength": 300 },
+        "modelUsed": { "type": "string", "maxLength": 80 },
+        "processingStatus": { "type": "string", "enum": ["completed", "failed"] },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "overrideReason": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "listingId", "listingTitle", "sellerId", "sellerName", "imageUrl",
+        "outcome", "finalOutcome", "confidence", "detectedCategory", "reason",
+        "modelUsed", "processingStatus", "reviewedBy", "overrideReason",
+        "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public buyer/seller/super-admin profiles with role, Fayda verification status, Telebirr payout number, and opt-in map discovery."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated user PII (email, personal phone) accessible strictly to owner or Super Admin."
+    },
+    "/sellers/{sellerId}": {
+      "schema": { "$ref": "#/entities/SellerRecord" },
+      "description": "Dedicated seller store records with Telebirr phone number and sales summaries."
+    },
+    "/buyers/{buyerId}": {
+      "schema": { "$ref": "#/entities/BuyerRecord" },
+      "description": "Dedicated buyer profiles with First Name, Father's Name, and opt-in location visibility."
+    },
+    "/phoneRegistry/{phoneHash}": {
+      "schema": { "$ref": "#/entities/PhoneRegistryEntry" },
+      "description": "SHA-256 phone hash registry preventing duplicate buyer registrations without exposing raw phone numbers."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted Super Admin role registry."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Bilingual marketplace categories managed by Super Admins."
+    },
+    "/listings/{listingId}": {
+      "schema": { "$ref": "#/entities/Listing" },
+      "description": "Marketplace listings with strict seller-only editing, PENDING_REVIEW approval gate, and admin status-only moderation."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Buyer purchase orders linked to listings and sellers."
+    },
+    "/advertisements/{adId}": {
+      "schema": { "$ref": "#/entities/AdvertisementSlide" },
+      "description": "Five Super Admin-managed homepage advertisement slides."
+    },
+    "/faydaVerifications/{verificationId}": {
+      "schema": { "$ref": "#/entities/FaydaVerificationSubmission" },
+      "description": "Restricted seller identity document submissions (selfie + front/back Fayda ID + consent)."
+    },
+    "/sellerAgreements/{agreementId}": {
+      "schema": { "$ref": "#/entities/SellerAgreementRecord" },
+      "description": "Immutable signed EMA Seller Agreement records with finger signatures."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Real-time notifications for buyers, sellers, and Super Admins."
+    },
+    "/adminLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Immutable Super Admin audit trail."
+    },
+    "/appSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Dynamic no-code Super Admin application settings (name, logo, colors, homepage toggles, policies, locations)."
+    },
+    "/favorites/{favoriteId}": {
+      "schema": { "$ref": "#/entities/Favorite" },
+      "description": "User saved favorite listings."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "Buyer-seller chat threads."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Text and image messages in a buyer-seller chat thread."
+    },
+    "/blockedUsers/{blockId}": {
+      "schema": { "$ref": "#/entities/BlockedUser" },
+      "description": "User-level chat blocking records."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Telebirr phone-number & CBE Birr payments requiring explicit Seller or Super Admin confirmation."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ListingReport" },
+      "description": "Safety reports for listings and accounts."
+    },
+    "/moderationResults/{resultId}": {
+      "schema": { "$ref": "#/entities/ModerationResult" },
+      "description": "AI image moderation decisions, confidence scores, and Super Admin override records."
+    }
+  }
+}

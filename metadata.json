@@ -1,0 +1,6 @@
+{
+  "name": "EMA (እማ) — Ethiopian Online Marketplace",
+  "description": "Buy and sell electronics, vehicles, property, furniture, fashion, and services across Ethiopia in ETB with Amharic and English support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
